@@ -1,0 +1,117 @@
+/* App */
+"app.name" = "Broadsheet";
+"app.tagline" = "專為 Duo 打造的開源全球新聞";
+
+/* Tabs & Navigation */
+"tab.headlines" = "頭條";
+"tab.saved" = "收藏";
+"tab.sources" = "訂閱源";
+"tab.settings" = "設定";
+
+/* Categories */
+"cat.top" = "焦點頭條";
+"cat.world" = "國際";
+"cat.local" = "本地";
+"cat.business" = "財經";
+"cat.technology" = "科技";
+"cat.science" = "科學";
+"cat.entertainment" = "藝文娛樂";
+"cat.sports" = "體育";
+"cat.health" = "健康";
+
+/* Actions */
+"action.grab_all" = "一鍵全抓";
+"action.grab_short" = "全抓";
+"action.grabbing" = "抓取中…";
+"action.refresh" = "重新整理";
+"action.edition" = "國家版本";
+"action.search_placeholder" = "搜尋全球新聞…";
+"action.search_editions" = "搜尋國家或語言…";
+"action.full_coverage" = "完整報導";
+"action.more_sources" = "另有 %d 家媒體";
+"action.save" = "收藏";
+"action.saved" = "已收藏";
+"action.share" = "分享";
+"action.open_safari" = "在 Safari 開啟";
+"action.reader_mode" = "純淨閱讀";
+"action.web_mode" = "原網頁";
+"action.retry" = "再試一次";
+"action.done" = "完成";
+"action.cancel" = "取消";
+"action.add_feed" = "新增 RSS 來源";
+"action.detect_my_country" = "自動偵測我的國家";
+"action.export_opml" = "匯出 OPML";
+"action.clear_cache" = "清除新聞快取";
+
+/* Status & Messages */
+"status.grabbed_summary" = "已抓取 %d 個分類・%d 則新聞";
+"status.updated_just_now" = "剛剛更新";
+"status.offline_cached" = "顯示本機快取新聞";
+"status.loading_edition" = "正在抓取 %@ 新聞…";
+"status.loading_article" = "正在擷取純淨閱讀排版…";
+"status.partial_excerpt" = "摘要預覽";
+"status.reader_fallback" = "可切換至「原網頁」瀏覽媒體完整內容。";
+"status.empty_saved_title" = "還沒有收藏的新聞";
+"status.empty_saved_desc" = "點一下書籤就能把文章存起來，離線也能重看。";
+"status.select_story_title" = "點選一則新聞開始閱讀";
+"status.select_story_desc" = "在左側點選任一頭條，右側會直接展開純淨閱讀與多家媒體的完整報導。";
+"status.no_results_title" = "找不到相符的新聞";
+"status.no_results_desc" = "換個關鍵字，或切換其他國家版本試試。";
+"status.error_title" = "暫時無法取得頭條";
+"status.reading_time" = "約 %d 分鐘讀完";
+"status.live_coverage_count" = "%d 家媒體追蹤報導";
+
+/* Editions */
+"editions.title" = "全球國家版本";
+"editions.detected" = "為你自動偵測";
+"editions.recent" = "最近切換";
+"editions.all_regions" = "全球國家與地區";
+"editions.region.asia" = "亞太地區";
+"editions.region.americas" = "美洲";
+"editions.region.europe" = "歐洲";
+"editions.region.mea" = "中東與非洲";
+"editions.custom_country_hint" = "免設定、免金鑰，任何國家點一下就能直接抓取即時新聞。";
+
+/* Custom Feeds */
+"feeds.title" = "自訂 RSS 訂閱源";
+"feeds.subtitle" = "Broadsheet 開箱即用、完全免設定；你也可以在這裡自由加上自己想追的 RSS 或 Atom 來源。";
+"feeds.url_placeholder" = "https://example.com/rss.xml";
+"feeds.name_placeholder" = "來源名稱（選填）";
+"feeds.section_picker" = "歸屬分類";
+"feeds.empty" = "尚未新增自訂訂閱源。";
+"feeds.invalid_url" = "請輸入有效的公開 https:// RSS 網址。";
+
+/* Settings & Privacy */
+"settings.title" = "設定";
+"settings.edition_section" = "國家版本與抓取";
+"settings.auto_grab_launch" = "開啟時自動抓取所有分類";
+"settings.include_direct_rss" = "合併各大媒體直連 RSS";
+"settings.reading_section" = "閱讀體驗";
+"settings.reader_font_size" = "純淨閱讀字級";
+"settings.default_reader_mode" = "預設使用純淨閱讀模式";
+"settings.storage_section" = "儲存與快取";
+"settings.privacy_section" = "隱私權與開源資訊";
+"settings.privacy_policy" = "隱私權說明";
+"settings.open_source_license" = "開源授權（MIT）";
+
+/* Typography, Paper Theme & Ad Blocker */
+"appearance.title" = "閱讀排版與淨化";
+"appearance.font_family" = "字型選擇";
+"appearance.line_spacing" = "行距舒適度";
+"appearance.paper_theme" = "護眼紙色";
+"appearance.ad_blocker" = "阻擋廣告・只留新聞照片";
+"appearance.ad_blocker_desc" = "自動封鎖廣告聯播網、橫幅與追蹤器，只保留報導內的高清新聞照片與圖說。";
+"font.nytBroadsheet" = "紐約時報體";
+"font.serif" = "蘋果襯線";
+"font.sans" = "現代黑體";
+"font.rounded" = "溫潤圓體";
+"action.resize_sidebar" = "左右拖曳調整側欄寬度";
+"theme.system" = "跟隨系統";
+"theme.warmPaper" = "暖白紙";
+"theme.sepia" = "護眼米黃";
+"theme.mist" = "柔霧灰";
+"theme.inkDark" = "深墨黑";
+"spacing.compact" = "緊湊";
+"spacing.comfortable" = "舒適";
+"spacing.relaxed" = "寬鬆";
+"privacy.body" = "Broadsheet 是 100% 開源且完全在本機運行的應用，沒有任何後端伺服器、不需登入帳號、不含分析追蹤或廣告 SDK。\n\n網路連線會送到哪裡：\n• Google News 公開 RSS 介面（news.google.com/rss），僅帶入你所選的國家與語言代碼。\n• 國際公開新聞媒體的直連 RSS（例如中央社、BBC、NHK、NPR、DW、France 24 等），以及你自行新增的 RSS 來源。\n• 當你點開文章時，直接連線至該媒體網站以載入純淨閱讀或原網頁。\n\n所有收藏、偏好與新聞快取都只保存在你的裝置本機。";

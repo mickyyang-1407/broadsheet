@@ -1,0 +1,117 @@
+/* App */
+"app.name" = "Broadsheet";
+"app.tagline" = "Open-Source Worldwide News for Duo";
+
+/* Tabs & Navigation */
+"tab.headlines" = "Headlines";
+"tab.saved" = "Saved";
+"tab.sources" = "Feeds";
+"tab.settings" = "Settings";
+
+/* Categories */
+"cat.top" = "Top Stories";
+"cat.world" = "World";
+"cat.local" = "Local";
+"cat.business" = "Business";
+"cat.technology" = "Tech";
+"cat.science" = "Science";
+"cat.entertainment" = "Culture";
+"cat.sports" = "Sports";
+"cat.health" = "Health";
+
+/* Actions */
+"action.grab_all" = "Grab All";
+"action.grab_short" = "Grab";
+"action.grabbing" = "Grabbing…";
+"action.refresh" = "Refresh";
+"action.edition" = "Edition";
+"action.search_placeholder" = "Search worldwide news…";
+"action.search_editions" = "Search country or language…";
+"action.full_coverage" = "Full Coverage";
+"action.more_sources" = "%d more sources";
+"action.save" = "Save";
+"action.saved" = "Saved";
+"action.share" = "Share";
+"action.open_safari" = "Open in Safari";
+"action.reader_mode" = "Reader";
+"action.web_mode" = "Web";
+"action.retry" = "Try Again";
+"action.done" = "Done";
+"action.cancel" = "Cancel";
+"action.add_feed" = "Add RSS Feed";
+"action.detect_my_country" = "Auto-Detect My Country";
+"action.export_opml" = "Export OPML";
+"action.clear_cache" = "Clear News Cache";
+
+/* Status & Messages */
+"status.grabbed_summary" = "Grabbed %d sections · %d stories";
+"status.updated_just_now" = "Updated just now";
+"status.offline_cached" = "Showing cached edition";
+"status.loading_edition" = "Fetching %@ edition…";
+"status.loading_article" = "Extracting clean reader view…";
+"status.partial_excerpt" = "Preview Excerpt";
+"status.reader_fallback" = "Switch to Web view to read the publisher's full page.";
+"status.empty_saved_title" = "No Saved Stories Yet";
+"status.empty_saved_desc" = "Bookmark any story to read it later, even offline.";
+"status.select_story_title" = "Select a Story to Read";
+"status.select_story_desc" = "Pick any headline on the left page to open its full coverage and clean reader here.";
+"status.no_results_title" = "No Matching Stories";
+"status.no_results_desc" = "Try another keyword or switch to a different country edition.";
+"status.error_title" = "Couldn't Load Headlines";
+"status.reading_time" = "%d min read";
+"status.live_coverage_count" = "%d outlets covering this";
+
+/* Editions */
+"editions.title" = "World Editions";
+"editions.detected" = "Detected for You";
+"editions.recent" = "Recent";
+"editions.all_regions" = "All Countries & Regions";
+"editions.region.asia" = "Asia-Pacific";
+"editions.region.americas" = "Americas";
+"editions.region.europe" = "Europe";
+"editions.region.mea" = "Middle East & Africa";
+"editions.custom_country_hint" = "Any country works automatically with zero setup.";
+
+/* Custom Feeds */
+"feeds.title" = "Custom RSS Feeds";
+"feeds.subtitle" = "Broadsheet works out of the box with zero setup. Optionally add your own RSS or Atom feeds here.";
+"feeds.url_placeholder" = "https://example.com/rss.xml";
+"feeds.name_placeholder" = "Feed name (optional)";
+"feeds.section_picker" = "Section";
+"feeds.empty" = "No custom feeds added yet.";
+"feeds.invalid_url" = "Please enter a valid public https:// RSS feed URL.";
+
+/* Settings & Privacy */
+"settings.title" = "Settings";
+"settings.edition_section" = "Edition & Fetching";
+"settings.auto_grab_launch" = "Auto-Grab All Sections on Launch";
+"settings.include_direct_rss" = "Include Direct Publisher RSS";
+"settings.reading_section" = "Reading";
+"settings.reader_font_size" = "Reader Text Size";
+"settings.default_reader_mode" = "Open Articles in Reader Mode";
+"settings.storage_section" = "Storage & Data";
+"settings.privacy_section" = "Privacy & Open Source";
+"settings.privacy_policy" = "Privacy Policy";
+"settings.open_source_license" = "Open Source License (MIT)";
+
+/* Typography, Paper Theme & Ad Blocker */
+"appearance.title" = "Reading Comfort";
+"appearance.font_family" = "Typeface";
+"appearance.line_spacing" = "Line Spacing";
+"appearance.paper_theme" = "Paper Tone";
+"appearance.ad_blocker" = "Block Ads (Keep News Photos)";
+"appearance.ad_blocker_desc" = "Strips ad networks, banners, and trackers while keeping genuine article photography.";
+"font.nytBroadsheet" = "NYT Editorial";
+"font.serif" = "Apple Serif";
+"font.sans" = "Clean Sans";
+"font.rounded" = "Soft Rounded";
+"action.resize_sidebar" = "Drag to resize sidebar";
+"theme.system" = "Auto";
+"theme.warmPaper" = "Paper";
+"theme.sepia" = "Sepia";
+"theme.mist" = "Mist";
+"theme.inkDark" = "Ink";
+"spacing.compact" = "Compact";
+"spacing.comfortable" = "Comfortable";
+"spacing.relaxed" = "Relaxed";
+"privacy.body" = "Broadsheet is 100% open-source and client-side. It has no backend server, no user accounts, no analytics, and no ad tracking.\n\nWhere network requests go:\n• Google News public RSS endpoints (news.google.com/rss) using only your chosen country and language edition.\n• Direct public RSS feeds from international news publishers (such as BBC, CNA, NHK, NPR, DW, France 24, etc.) and any custom RSS feeds you optionally add.\n• The publisher's website when you open an article in Reader Mode or Web View.\n\nAll bookmarks, preferences, and cached headlines stay strictly on your device.";

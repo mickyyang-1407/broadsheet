@@ -1,0 +1,15 @@
+# Xcode & Build Artifacts
+build/
+DerivedData/
+*.xcuserdata/
+xcuserdata/
+*.xcuserstate
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+.DS_Store
+
+# Generated project can be regenerated with `xcodegen generate`
+Broadsheet.xcodeproj/xcuserdata/
