@@ -9,12 +9,17 @@ public struct SettingsAndFeedsView: View {
     @State private var newFeedName = ""
     @State private var newFeedCategory: NewsCategory = .top
     @State private var showInvalidURLError = false
-    @State private var showPrivacySheet = false
     @State private var didClearCache = false
 
     public init(store: NewsStore, onClose: (() -> Void)? = nil) {
         self.store = store
         self.onClose = onClose
+    }
+
+    private var appVersionLabel: String {
+        let short = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
+        return "\(short) (\(build))"
     }
 
     private func closeSettings() {
@@ -69,6 +74,14 @@ public struct SettingsAndFeedsView: View {
                         Slider(value: $store.readerFontScale, in: 0.85...1.5, step: 0.05)
                             .tint(EditorialTheme.crimsonAccent)
                     }
+
+                    if abs(store.sidebarWidthRatio - 0.38) > 0.01 {
+                        Button {
+                            store.resetSidebarWidth()
+                        } label: {
+                            Label(NSLocalizedString("settings.reset_sidebar", comment: ""), systemImage: "sidebar.left")
+                        }
+                    }
                 }
 
                 // Optional Power-User Custom RSS/Atom Feeds
@@ -121,8 +134,11 @@ public struct SettingsAndFeedsView: View {
                             }
                         }
                         .onDelete { indices in
-                            for idx in indices {
-                                store.removeCustomFeed(id: store.customFeeds[idx].id)
+                            let idsToRemove = indices.compactMap { idx in
+                                idx < store.customFeeds.count ? store.customFeeds[idx].id : nil
+                            }
+                            for id in idsToRemove {
+                                store.removeCustomFeed(id: id)
                             }
                         }
                     }
@@ -154,8 +170,16 @@ public struct SettingsAndFeedsView: View {
                 }
 
                 Section(NSLocalizedString("settings.privacy_section", comment: "")) {
-                    Button {
-                        showPrivacySheet = true
+                    NavigationLink {
+                        ScrollView {
+                            Text(NSLocalizedString("privacy.body", comment: ""))
+                                .font(.body)
+                                .lineSpacing(5)
+                                .padding(20)
+                                .frame(maxWidth: 640, alignment: .leading)
+                        }
+                        .navigationTitle(NSLocalizedString("settings.privacy_policy", comment: ""))
+                        .navigationBarTitleDisplayMode(.inline)
                     } label: {
                         Label(NSLocalizedString("settings.privacy_policy", comment: ""), systemImage: "hand.raised.fill")
                     }
@@ -166,6 +190,26 @@ public struct SettingsAndFeedsView: View {
                         Text("MIT")
                             .foregroundStyle(.secondary)
                     }
+
+                    if let repoURL = URL(string: "https://github.com/mickyyang-1407/broadsheet") {
+                        Link(destination: repoURL) {
+                            HStack {
+                                Label(NSLocalizedString("settings.source_code", comment: ""), systemImage: "chevron.left.forwardslash.chevron.right")
+                                Spacer()
+                                Image(systemName: "arrow.up.right")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+
+                    HStack {
+                        Text(NSLocalizedString("settings.version", comment: ""))
+                        Spacer()
+                        Text(appVersionLabel)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .navigationTitle(NSLocalizedString("settings.title", comment: ""))
@@ -174,26 +218,6 @@ public struct SettingsAndFeedsView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(NSLocalizedString("action.done", comment: "")) {
                         closeSettings()
-                    }
-                }
-            }
-            .sheet(isPresented: $showPrivacySheet) {
-                NavigationStack {
-                    ScrollView {
-                        Text(NSLocalizedString("privacy.body", comment: ""))
-                            .font(.body)
-                            .lineSpacing(5)
-                            .padding(20)
-                            .frame(maxWidth: 640, alignment: .leading)
-                    }
-                    .navigationTitle(NSLocalizedString("settings.privacy_policy", comment: ""))
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button(NSLocalizedString("action.done", comment: "")) {
-                                showPrivacySheet = false
-                            }
-                        }
                     }
                 }
             }

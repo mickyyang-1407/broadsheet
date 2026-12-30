@@ -11,6 +11,7 @@ public struct HeadlinesFeedView: View {
     let paneWidth: CGFloat
     let isTabletopCompact: Bool
     let onSelectArticle: (NewsArticle) -> Void
+    let onSelectRelated: ((NewsArticle, RelatedCoverage) -> Void)?
     let onOpenEditionPicker: () -> Void
     let onOpenSettings: () -> Void
 
@@ -44,6 +45,7 @@ public struct HeadlinesFeedView: View {
         paneWidth: CGFloat? = nil,
         isTabletopCompact: Bool = false,
         onSelectArticle: @escaping (NewsArticle) -> Void,
+        onSelectRelated: ((NewsArticle, RelatedCoverage) -> Void)? = nil,
         onOpenEditionPicker: @escaping () -> Void,
         onOpenSettings: @escaping () -> Void
     ) {
@@ -52,6 +54,7 @@ public struct HeadlinesFeedView: View {
         self.paneWidth = paneWidth ?? metrics.size.width
         self.isTabletopCompact = isTabletopCompact
         self.onSelectArticle = onSelectArticle
+        self.onSelectRelated = onSelectRelated
         self.onOpenEditionPicker = onOpenEditionPicker
         self.onOpenSettings = onOpenSettings
     }
@@ -96,7 +99,7 @@ public struct HeadlinesFeedView: View {
 
     private var mastheadBar: some View {
         let iconVisualSize: CGFloat = isNarrowSidebar ? 34 : 38
-        let iconHitSize: CGFloat = isNarrowSidebar ? 38 : 44
+        let iconHitSize: CGFloat = 44
 
         return VStack(spacing: isTabletopCompact ? 4 : 6) {
             if !isTabletopCompact {
@@ -199,11 +202,46 @@ public struct HeadlinesFeedView: View {
                     .background(EditorialTheme.subtleSurface, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
                 .accessibilityIdentifier("editionPickerButton")
 
                 Spacer(minLength: 4)
+
+                if isTabletopCompact {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            isSearchExpanded.toggle()
+                            if !isSearchExpanded {
+                                store.updateSearch("")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: isSearchExpanded ? "xmark" : "magnifyingglass")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(EditorialTheme.inkPrimary)
+                            .frame(width: 34, height: 34)
+                            .background(EditorialTheme.subtleSurface, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel(NSLocalizedString("action.search_placeholder", comment: ""))
+                    .accessibilityIdentifier("toggleSearchButton")
+
+                    Button(action: onOpenSettings) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(EditorialTheme.inkPrimary)
+                            .frame(width: 34, height: 34)
+                            .background(EditorialTheme.subtleSurface, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel(NSLocalizedString("settings.title", comment: ""))
+                    .accessibilityIdentifier("settingsButton")
+                }
 
                 Button {
                     if !store.isGrabbingAll {
@@ -238,7 +276,7 @@ public struct HeadlinesFeedView: View {
                     )
                 }
                 .buttonStyle(.plain)
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
                 .accessibilityIdentifier("grabAllButton")
             }
@@ -302,7 +340,8 @@ public struct HeadlinesFeedView: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(EditorialTheme.inkSecondary)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -348,7 +387,7 @@ public struct HeadlinesFeedView: View {
                             .padding(.top, 6)
                         }
                         .buttonStyle(.plain)
-                        .frame(minHeight: 36)
+                        .frame(minHeight: 44)
                         .id(cat)
                         .accessibilityIdentifier("categoryChip_\(cat.rawValue)")
                     }
@@ -402,9 +441,11 @@ public struct HeadlinesFeedView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if let lead = articles.first {
                             heroView(for: lead)
+                                .overlay(alignment: .bottom) {
+                                    Rectangle().fill(EditorialTheme.inkPrimary.opacity(0.22)).frame(height: 1)
+                                        .padding(.horizontal, 16)
+                                }
                                 .id(lead.id)
-                            Rectangle().fill(EditorialTheme.inkPrimary.opacity(0.22)).frame(height: 1)
-                                .padding(.horizontal, 16)
                         }
                         let remaining = Array(articles.dropFirst())
                         let rowCount = (remaining.count + 1) / 2
@@ -416,6 +457,7 @@ public struct HeadlinesFeedView: View {
                                     article: leftItem,
                                     fontFamily: store.readerFontFamily,
                                     isSelected: false,
+                                    isRead: store.isRead(leftItem),
                                     isSaved: store.isSaved(leftItem),
                                     compactMedia: true,
                                     onTap: { onSelectArticle(leftItem) },
@@ -430,6 +472,7 @@ public struct HeadlinesFeedView: View {
                                         article: rightItem,
                                         fontFamily: store.readerFontFamily,
                                         isSelected: false,
+                                        isRead: store.isRead(rightItem),
                                         isSaved: store.isSaved(rightItem),
                                         compactMedia: true,
                                         onTap: { onSelectArticle(rightItem) },
@@ -439,8 +482,10 @@ public struct HeadlinesFeedView: View {
                                     Color.clear.frame(maxWidth: .infinity)
                                 }
                             }
+                            .overlay(alignment: .bottom) {
+                                Divider().overlay(EditorialTheme.hairlineRule).padding(.horizontal, 16)
+                            }
                             .id(leftItem.id)
-                            Divider().overlay(EditorialTheme.hairlineRule).padding(.horizontal, 16)
                         }
                     }
                     .scrollTargetLayout()
@@ -450,24 +495,29 @@ public struct HeadlinesFeedView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if let lead = articles.first {
                             heroView(for: lead)
+                                .overlay(alignment: .bottom) {
+                                    Rectangle()
+                                        .fill(EditorialTheme.inkPrimary.opacity(0.24))
+                                        .frame(height: 1)
+                                        .padding(.horizontal, 16)
+                                }
                                 .id(lead.id)
-                            Rectangle()
-                                .fill(EditorialTheme.inkPrimary.opacity(0.24))
-                                .frame(height: 1)
-                                .padding(.horizontal, 16)
                         }
                         ForEach(articles.dropFirst()) { article in
                             NYTStoryRow(
                                 article: article,
                                 fontFamily: store.readerFontFamily,
                                 isSelected: (metrics.showsTwoPageSpread || isTabletopCompact) && store.selectedArticle?.id == article.id,
+                                isRead: store.isRead(article),
                                 isSaved: store.isSaved(article),
                                 compactMedia: isTabletopCompact || isUltraNarrowSidebar,
                                 onTap: { onSelectArticle(article) },
                                 onToggleSave: { store.toggleSave(article) }
                             )
+                            .overlay(alignment: .bottom) {
+                                Divider().overlay(EditorialTheme.hairlineRule).padding(.horizontal, isNarrowSidebar ? 12 : 16)
+                            }
                             .id(article.id)
-                            Divider().overlay(EditorialTheme.hairlineRule).padding(.horizontal, isNarrowSidebar ? 12 : 16)
                         }
                     }
                     .scrollTargetLayout()
@@ -479,6 +529,12 @@ public struct HeadlinesFeedView: View {
             .refreshable {
                 await store.loadCurrentSection(forceRefresh: true)
             }
+            .onChange(of: store.selectedCategory) { _, _ in
+                store.feedScrollAnchorID = store.currentArticles.first?.id
+            }
+            .onChange(of: store.currentEdition.id) { _, _ in
+                store.feedScrollAnchorID = store.currentArticles.first?.id
+            }
         }
     }
 
@@ -487,14 +543,17 @@ public struct HeadlinesFeedView: View {
             article: lead,
             fontFamily: store.readerFontFamily,
             isSelected: (metrics.showsTwoPageSpread || isTabletopCompact) && store.selectedArticle?.id == lead.id,
+            isRead: store.isRead(lead),
             isSaved: store.isSaved(lead),
             compactHeight: isTabletopCompact,
             onTap: { onSelectArticle(lead) },
             onToggleSave: { store.toggleSave(lead) },
             onTapRelated: { rel in
-                store.openArticle(lead, explicit: true)
-                store.switchActiveOutlet(urlString: rel.urlString, title: rel.title, source: rel.sourceName)
-                onSelectArticle(lead)
+                if let onSelectRelated {
+                    onSelectRelated(lead, rel)
+                } else {
+                    store.openArticle(lead, explicit: true, outletOverride: rel)
+                }
             }
         )
     }
@@ -506,6 +565,7 @@ private struct NYTFrontPageLead: View {
     let article: NewsArticle
     let fontFamily: ReaderFontFamily
     let isSelected: Bool
+    let isRead: Bool
     let isSaved: Bool
     let compactHeight: Bool
     let onTap: () -> Void
@@ -513,6 +573,7 @@ private struct NYTFrontPageLead: View {
     let onTapRelated: (RelatedCoverage) -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .title) private var leadHeadlineSize: CGFloat = 26
 
     var body: some View {
@@ -542,7 +603,7 @@ private struct NYTFrontPageLead: View {
                         .font(fontFamily.headlineFont(size: leadHeadlineSize))
                         .tracking(-0.3)
                         .lineSpacing(3)
-                        .foregroundStyle(EditorialTheme.inkPrimary)
+                        .foregroundStyle(isRead && !isSelected ? EditorialTheme.inkPrimary.opacity(0.62) : EditorialTheme.inkPrimary)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -641,6 +702,29 @@ private struct NYTFrontPageLead: View {
                     .frame(width: 3)
             }
         }
+        .contextMenu {
+            Button(action: onToggleSave) {
+                Label(
+                    NSLocalizedString(isSaved ? "action.saved" : "action.save", comment: ""),
+                    systemImage: isSaved ? "bookmark.slash" : "bookmark"
+                )
+            }
+            if let url = article.url {
+                ShareLink(item: url) {
+                    Label(NSLocalizedString("action.share", comment: ""), systemImage: "square.and.arrow.up")
+                }
+                Button {
+                    UIPasteboard.general.string = url.absoluteString
+                } label: {
+                    Label(NSLocalizedString("action.copy_link", comment: ""), systemImage: "doc.on.doc")
+                }
+                Button {
+                    openURL(url)
+                } label: {
+                    Label(NSLocalizedString("action.open_safari", comment: ""), systemImage: "safari")
+                }
+            }
+        }
         .accessibilityIdentifier("heroStoryCard")
     }
 
@@ -670,11 +754,13 @@ private struct NYTStoryRow: View {
     let article: NewsArticle
     let fontFamily: ReaderFontFamily
     let isSelected: Bool
+    let isRead: Bool
     let isSaved: Bool
     let compactMedia: Bool
     let onTap: () -> Void
     let onToggleSave: () -> Void
 
+    @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .headline) private var rowTitleSize: CGFloat = 18
 
     var body: some View {
@@ -685,7 +771,7 @@ private struct NYTStoryRow: View {
                         Text(article.title)
                             .font(fontFamily.headlineFont(size: rowTitleSize))
                             .lineSpacing(2)
-                            .foregroundStyle(EditorialTheme.inkPrimary)
+                            .foregroundStyle(isRead && !isSelected ? EditorialTheme.inkPrimary.opacity(0.62) : EditorialTheme.inkPrimary)
                             .multilineTextAlignment(.leading)
                             .lineLimit(4)
                             .fixedSize(horizontal: false, vertical: true)
@@ -740,7 +826,7 @@ private struct NYTStoryRow: View {
                     Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                         .font(.subheadline)
                         .foregroundStyle(isSaved ? EditorialTheme.crimsonAccent : EditorialTheme.inkSecondary)
-                        .frame(width: 44, height: 36)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -755,6 +841,29 @@ private struct NYTStoryRow: View {
                 Rectangle()
                     .fill(EditorialTheme.crimsonAccent)
                     .frame(width: 3)
+            }
+        }
+        .contextMenu {
+            Button(action: onToggleSave) {
+                Label(
+                    NSLocalizedString(isSaved ? "action.saved" : "action.save", comment: ""),
+                    systemImage: isSaved ? "bookmark.slash" : "bookmark"
+                )
+            }
+            if let url = article.url {
+                ShareLink(item: url) {
+                    Label(NSLocalizedString("action.share", comment: ""), systemImage: "square.and.arrow.up")
+                }
+                Button {
+                    UIPasteboard.general.string = url.absoluteString
+                } label: {
+                    Label(NSLocalizedString("action.copy_link", comment: ""), systemImage: "doc.on.doc")
+                }
+                Button {
+                    openURL(url)
+                } label: {
+                    Label(NSLocalizedString("action.open_safari", comment: ""), systemImage: "safari")
+                }
             }
         }
     }

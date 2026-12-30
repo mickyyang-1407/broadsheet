@@ -143,7 +143,12 @@ public struct RootBroadsheetView: View {
                 // RIGHT PAGE: Live Broadsheet Reader (strictly to the right of any vertical hinge!)
                 Group {
                     if let selected = store.selectedArticle {
-                        ArticleReaderView(store: store, article: selected, isEmbeddedPane: true)
+                        ArticleReaderView(
+                            store: store,
+                            article: selected,
+                            isEmbeddedPane: true,
+                            isHalfOpenHinge: metrics.hinge.isHalfOpen
+                        )
                     } else {
                         ContentUnavailableView(
                             NSLocalizedString("status.select_story_title", comment: ""),
@@ -231,7 +236,12 @@ public struct RootBroadsheetView: View {
             // UPPER HALF: Distraction-free Broadsheet Reader
             Group {
                 if let selected = store.selectedArticle ?? store.currentArticles.first {
-                    ArticleReaderView(store: store, article: selected, isEmbeddedPane: true)
+                    ArticleReaderView(
+                        store: store,
+                        article: selected,
+                        isEmbeddedPane: true,
+                        isHalfOpenHinge: true
+                    )
                 } else {
                     ContentUnavailableView(
                         NSLocalizedString("status.select_story_title", comment: ""),
@@ -300,6 +310,10 @@ public struct RootBroadsheetView: View {
                                 store.openArticle(article, explicit: true)
                                 compactNavigationPath = [article]
                             },
+                            onSelectRelated: { article, rel in
+                                store.openArticle(article, explicit: true, outletOverride: rel)
+                                compactNavigationPath = [article]
+                            },
                             onOpenEditionPicker: { activeOverlay = .editions },
                             onOpenSettings: { activeOverlay = .settings }
                         )
@@ -320,7 +334,22 @@ public struct RootBroadsheetView: View {
                 compactTabFooter
             }
             .navigationDestination(for: NewsArticle.self) { article in
-                ArticleReaderView(store: store, article: article, isEmbeddedPane: false)
+                ArticleReaderView(
+                    store: store,
+                    article: article,
+                    isEmbeddedPane: false,
+                    isHalfOpenHinge: false,
+                    onSelectNextArticle: { next in
+                        store.openArticle(next, explicit: true)
+                        compactNavigationPath = [next]
+                    }
+                )
+            }
+            .onChange(of: store.selectedArticle?.id) { _, _ in
+                // Keep NavigationStack destination synced when hardware keyboard (Cmd+Up/Down) switches stories
+                if !compactNavigationPath.isEmpty, let active = store.selectedArticle, compactNavigationPath.last?.id != active.id {
+                    compactNavigationPath = [active]
+                }
             }
             .onChange(of: compactNavigationPath) { oldPath, newPath in
                 // If user popped back manually to the headlines list on outer screen, clear explicit flag

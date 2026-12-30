@@ -134,6 +134,10 @@ private final class HingeObserverUIView: UIView {
     private var lastReported: CGRect = .zero
     private var didAttachHingeInteraction = false
 
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        nil
+    }
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
         attachHingeInteractionIfAvailable()
@@ -196,7 +200,7 @@ private struct HingeProbeRepresentable: UIViewRepresentable {
     func makeUIView(context: Context) -> HingeObserverUIView {
         let view = HingeObserverUIView()
         view.backgroundColor = .clear
-        view.isUserInteractionEnabled = false
+        view.isUserInteractionEnabled = true
         view.onHingeChange = onHingeChange
         return view
     }

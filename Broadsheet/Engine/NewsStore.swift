@@ -49,8 +49,10 @@ public final class NewsStore {
     public var searchResults: [NewsArticle] = []
     private var searchTask: Task<Void, Never>?
 
-    // MARK: - Saved Bookmarks, Recent Editions & Optional Custom Feeds
+    // MARK: - Saved Bookmarks, Read History, Recent Editions & Optional Custom Feeds
     public var savedArticles: [NewsArticle] = []
+    public var readArticleIDs: Set<String> = []
+    private var readArticleOrder: [String] = []
     public var recentEditions: [NewsEdition] = []
     public var customFeeds: [CustomFeed] = []
 
@@ -86,6 +88,7 @@ public final class NewsStore {
 
     // MARK: - Extracted Reader Cache (LRU capped in-memory + disk-persisted for Saved articles)
     public var extractedCache: [String: ExtractedArticle] = [:]
+    public var offlineBodyURLs: Set<String> = []
     private var extractedOrder: [String] = []
     private let maxInMemoryExtracted = 80
 
@@ -95,6 +98,7 @@ public final class NewsStore {
     private let storageDirectory: URL
     private let savedBodiesDirectory: URL
     private var grabAllTask: Task<Void, Never>?
+    private var sectionLoadTask: Task<(articles: [NewsArticle], isFromCache: Bool), Error>?
     private var hasBootstrapped = false
 
     private enum Keys {
@@ -109,6 +113,7 @@ public final class NewsStore {
         static let readerLineSpacing = "broadsheet.pref.readerLineSpacing"
         static let adBlockerEnabled = "broadsheet.pref.adBlockerEnabled"
         static let sidebarWidthRatio = "broadsheet.pref.sidebarWidthRatio"
+        static let readArticleOrder = "broadsheet.history.readIDs"
     }
 
     public init(fetcher: NewsFetcher = .shared, defaults: UserDefaults = .standard) {
@@ -154,6 +159,17 @@ public final class NewsStore {
 
         self.savedArticles = Self.loadJSON([NewsArticle].self, from: storageDirectory.appendingPathComponent("saved.json")) ?? []
         self.customFeeds = Self.loadJSON([CustomFeed].self, from: storageDirectory.appendingPathComponent("custom_feeds.json")) ?? []
+        let storedRead = defaults.stringArray(forKey: Keys.readArticleOrder) ?? []
+        self.readArticleOrder = storedRead
+        self.readArticleIDs = Set(storedRead)
+        var initialOffline = Set<String>()
+        for saved in self.savedArticles {
+            let bodyURL = Self.savedBodyFileURL(for: saved.urlString, in: savedBodiesDirectory)
+            if FileManager.default.fileExists(atPath: bodyURL.path) {
+                initialOffline.insert(saved.urlString)
+            }
+        }
+        self.offlineBodyURLs = initialOffline
     }
 
     // MARK: - Computed Properties
@@ -167,17 +183,58 @@ public final class NewsStore {
 
     // MARK: - Selection Helpers (preserves Reader state across fold/unfold)
 
-    public func openArticle(_ article: NewsArticle, explicit: Bool) {
-        if selectedArticle?.id != article.id {
+    public func openArticle(_ article: NewsArticle, explicit: Bool, outletOverride: RelatedCoverage? = nil) {
+        let isNewArticle = (selectedArticle?.id != article.id)
+        if isNewArticle {
             selectedArticle = article
+            readerShowsWebView = !defaultReaderMode
+        }
+        if let outlet = outletOverride {
+            activeOutletURLString = outlet.urlString
+            activeOutletTitle = outlet.title
+            activeOutletSource = outlet.sourceName
+        } else if isNewArticle || explicit {
             activeOutletURLString = article.urlString
             activeOutletTitle = article.title
             activeOutletSource = article.sourceName
-            readerShowsWebView = !defaultReaderMode
         }
         if explicit {
             hasExplicitSelection = true
+            markAsRead(article)
         }
+    }
+
+    public func isRead(_ article: NewsArticle) -> Bool {
+        readArticleIDs.contains(article.id)
+    }
+
+    public func markAsRead(_ article: NewsArticle) {
+        guard !readArticleIDs.contains(article.id) else { return }
+        readArticleIDs.insert(article.id)
+        readArticleOrder.append(article.id)
+        if readArticleOrder.count > 400 {
+            let overflow = readArticleOrder.count - 400
+            let dropped = readArticleOrder.prefix(overflow)
+            readArticleOrder.removeFirst(overflow)
+            for id in dropped { readArticleIDs.remove(id) }
+        }
+        defaults.set(readArticleOrder, forKey: Keys.readArticleOrder)
+    }
+
+    public func nextArticle(after article: NewsArticle) -> NewsArticle? {
+        let list = activeTab == .saved ? savedArticles : currentArticles
+        guard let idx = list.firstIndex(where: { $0.id == article.id }), idx + 1 < list.count else {
+            return nil
+        }
+        return list[idx + 1]
+    }
+
+    public func hasOfflineBody(for article: NewsArticle) -> Bool {
+        extractedCache[article.urlString] != nil || offlineBodyURLs.contains(article.urlString)
+    }
+
+    public func resetSidebarWidth() {
+        sidebarWidthRatio = 0.38
     }
 
     public func switchActiveOutlet(urlString: String, title: String, source: String) {
@@ -200,32 +257,46 @@ public final class NewsStore {
     // MARK: - Fetching
 
     public func loadCurrentSection(forceRefresh: Bool) async {
+        sectionLoadTask?.cancel()
         let edition = currentEdition
         let category = selectedCategory
         isLoadingCurrentSection = true
         errorMessage = nil
 
-        do {
-            let result = try await fetcher.fetchSection(
+        let localFetcher = fetcher
+        let includeDirect = includeDirectRSS
+        let feeds = customFeeds
+
+        let task = Task {
+            try await localFetcher.fetchSection(
                 edition: edition,
                 category: category,
-                includeDirectRSS: includeDirectRSS,
-                customFeeds: customFeeds,
+                includeDirectRSS: includeDirect,
+                customFeeds: feeds,
                 forceRefresh: forceRefresh
             )
-            guard currentEdition.id == edition.id else { return }
+        }
+        sectionLoadTask = task
+
+        do {
+            let result = try await task.value
+            guard !Task.isCancelled, currentEdition.id == edition.id, selectedCategory == category else { return }
             articlesByCategory[category] = result.articles
             isShowingCachedData = result.isFromCache
             lastUpdatedAt = Date()
             if selectedArticle == nil, let first = result.articles.first {
                 openArticle(first, explicit: false)
             }
+            isLoadingCurrentSection = false
+        } catch is CancellationError {
+            return
         } catch {
+            guard currentEdition.id == edition.id, selectedCategory == category else { return }
             if (articlesByCategory[category] ?? []).isEmpty {
                 errorMessage = error.localizedDescription
             }
+            isLoadingCurrentSection = false
         }
-        isLoadingCurrentSection = false
     }
 
     public func startGrabAll(forceRefresh: Bool = true) {
@@ -283,11 +354,14 @@ public final class NewsStore {
     public func switchEdition(_ edition: NewsEdition) {
         guard edition.id != currentEdition.id else { return }
         grabAllTask?.cancel()
+        sectionLoadTask?.cancel()
         currentEdition = edition
         articlesByCategory = [:]
         selectedArticle = nil
         hasExplicitSelection = false
         activeOutletURLString = nil
+        activeOutletTitle = nil
+        activeOutletSource = nil
         feedScrollAnchorID = nil
         lastGrabSummary = nil
         errorMessage = nil
@@ -367,7 +441,8 @@ public final class NewsStore {
             extractedCache.removeValue(forKey: oldest)
         }
         if persistIfSaved && savedArticles.contains(where: { $0.urlString == urlString }) {
-            Self.saveJSON(extracted, to: savedBodyFileURL(for: urlString))
+            offlineBodyURLs.insert(urlString)
+            Self.saveJSONAsync(extracted, to: savedBodyFileURL(for: urlString))
         }
     }
 
@@ -391,12 +466,17 @@ public final class NewsStore {
     public func toggleSave(_ article: NewsArticle) {
         if let idx = savedArticles.firstIndex(where: { $0.id == article.id || $0.urlString == article.urlString }) {
             let removed = savedArticles.remove(at: idx)
-            try? FileManager.default.removeItem(at: savedBodyFileURL(for: removed.urlString))
+            offlineBodyURLs.remove(removed.urlString)
+            let targetURL = savedBodyFileURL(for: removed.urlString)
+            Task.detached(priority: .utility) {
+                try? FileManager.default.removeItem(at: targetURL)
+            }
         } else {
             savedArticles.insert(article, at: 0)
             // Persist extracted body for true offline reading
             if let cached = extractedCache[article.urlString] {
-                Self.saveJSON(cached, to: savedBodyFileURL(for: article.urlString))
+                offlineBodyURLs.insert(article.urlString)
+                Self.saveJSONAsync(cached, to: savedBodyFileURL(for: article.urlString))
             } else if let url = article.url, !article.isGoogleNewsRedirect {
                 Task {
                     if let body = try? await ArticleExtractor.fetchAndExtract(url: url, fallbackTitle: article.title),
@@ -408,16 +488,20 @@ public final class NewsStore {
                 }
             }
         }
-        Self.saveJSON(savedArticles, to: storageDirectory.appendingPathComponent("saved.json"))
+        Self.saveJSONAsync(savedArticles, to: storageDirectory.appendingPathComponent("saved.json"))
     }
 
     private func savedBodyFileURL(for urlString: String) -> URL {
+        Self.savedBodyFileURL(for: urlString, in: savedBodiesDirectory)
+    }
+
+    private static func savedBodyFileURL(for urlString: String, in directory: URL) -> URL {
         var hash: UInt64 = 1469598103934665603
         for byte in urlString.utf8 {
             hash ^= UInt64(byte)
             hash = hash &* 1099511628211
         }
-        return savedBodiesDirectory.appendingPathComponent("\(String(hash, radix: 16)).json")
+        return directory.appendingPathComponent("\(String(hash, radix: 16)).json")
     }
 
     // MARK: - Custom RSS Feeds & OPML (HTTPS + SSRF Guard)
@@ -523,6 +607,14 @@ public final class NewsStore {
     private static func loadJSON<T: Decodable>(_ type: T.Type, from url: URL) -> T? {
         guard let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(T.self, from: data)
+    }
+
+    private static func saveJSONAsync<T: Encodable & Sendable>(_ value: T, to url: URL) {
+        Task.detached(priority: .utility) {
+            if let data = try? JSONEncoder().encode(value) {
+                try? data.write(to: url, options: .atomic)
+            }
+        }
     }
 
     private static func saveJSON<T: Encodable>(_ value: T, to url: URL) {

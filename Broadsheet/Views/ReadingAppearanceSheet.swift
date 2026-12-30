@@ -3,7 +3,17 @@ import SwiftUI
 /// Sleek Apple Books–grade "Aa" typography, paper theme, line spacing, and ad-blocker control panel.
 public struct ReadingAppearanceSheet: View {
     @Bindable var store: NewsStore
+    let onClose: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
+
+    public init(store: NewsStore, onClose: (() -> Void)? = nil) {
+        self.store = store
+        self.onClose = onClose
+    }
+
+    private func closePanel() {
+        if let onClose { onClose() } else { dismiss() }
+    }
 
     public var body: some View {
         NavigationStack {
@@ -190,7 +200,7 @@ public struct ReadingAppearanceSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(NSLocalizedString("action.done", comment: "")) {
-                        dismiss()
+                        closePanel()
                     }
                 }
             }

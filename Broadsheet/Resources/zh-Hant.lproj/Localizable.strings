@@ -93,6 +93,13 @@
 "settings.privacy_section" = "隱私權與開源資訊";
 "settings.privacy_policy" = "隱私權說明";
 "settings.open_source_license" = "開源授權（MIT）";
+"settings.source_code" = "GitHub 開源原始碼";
+"settings.version" = "版本";
+"settings.reset_sidebar" = "重設展開側欄寬度";
+"reader.up_next" = "下一則新聞";
+"reader.offline_ready" = "已存離線";
+"action.copy_link" = "複製連結";
+"action.close" = "關閉";
 
 /* Typography, Paper Theme & Ad Blocker */
 "appearance.title" = "閱讀排版與淨化";

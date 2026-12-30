@@ -326,4 +326,39 @@ final class BroadsheetTests: XCTestCase {
             XCTAssertEqual(caption, "研究團隊展示最新實驗室原型機。")
         }
     }
+
+    // MARK: - Build 2 Read History, Up Next & Sidebar Width Reset
+
+    @MainActor
+    func testReadHistoryUpNextAndSidebarReset() {
+        let suite = UserDefaults(suiteName: "org.broadsheetnews.tests.\(UUID().uuidString)")!
+        let store = NewsStore(defaults: suite)
+
+        let a1 = NewsArticle(title: "Story 1", urlString: "https://example.org/1", sourceName: "BBC", category: .top, editionID: "US-en")
+        let a2 = NewsArticle(title: "Story 2", urlString: "https://example.org/2", sourceName: "NPR", category: .top, editionID: "US-en")
+        store.articlesByCategory[.top] = [a1, a2]
+
+        // Auto-preselect (explicit: false) should NOT mark as read
+        store.openArticle(a1, explicit: false)
+        XCTAssertFalse(store.isRead(a1))
+
+        // Explicit open marks as read & returns next story
+        store.openArticle(a1, explicit: true)
+        XCTAssertTrue(store.isRead(a1))
+        XCTAssertFalse(store.isRead(a2))
+        XCTAssertEqual(store.nextArticle(after: a1)?.id, a2.id)
+        XCTAssertNil(store.nextArticle(after: a2))
+
+        // Sidebar width reset returns to default 0.38
+        store.sidebarWidthRatio = 0.52
+        store.resetSidebarWidth()
+        XCTAssertEqual(store.sidebarWidthRatio, 0.38, accuracy: 0.001)
+
+        // Related outlet override + tapping primary lead again resets activeOutlet back to primary article (P0 #3)
+        let rel = RelatedCoverage(title: "Other Angle", sourceName: "Guardian", urlString: "https://example.org/other")
+        store.openArticle(a1, explicit: true, outletOverride: rel)
+        XCTAssertEqual(store.activeOutletURLString, "https://example.org/other")
+        store.openArticle(a1, explicit: true)
+        XCTAssertEqual(store.activeOutletURLString, "https://example.org/1")
+    }
 }

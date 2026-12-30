@@ -138,8 +138,20 @@ public enum ArticleExtractor {
                 const lower = txt.toLowerCase();
                 return boilerplate.some(k => lower.includes(k));
             };
+            const adTokenRegex = /(?:^|[\\s_-])(ad|ads|advert|advertisement|adunit|adslot|adbox|adbanner|adwrapper|adcontainer|google_ads|taboola|outbrain|dable|popin|onead|tenmax|scupio|sponsor|sponsored|promo|promoted|related|recommend|recommended)(?:$|[\\s_-])/i;
             const isAdNode = (el) => {
-                return Boolean(el.closest('nav, footer, aside, header, form, ins, [role="complementary"], [role="navigation"], [class*="ad-"], [class*="ads"], [id*="google_ads"], [class*="taboola"], [class*="outbrain"], [class*="dable"], [class*="popin"], [class*="onead"], [class*="sponsor"], [class*="promo"], [class*="related"], [class*="recommend"]'));
+                if (!el) return false;
+                if (el.closest('nav, footer, aside, header, form, ins, [role="complementary"], [role="navigation"]')) return true;
+                let cur = el;
+                while (cur && cur.nodeType === 1) {
+                    const tag = cur.tagName ? cur.tagName.toLowerCase() : '';
+                    if (tag === 'body' || tag === 'html') break;
+                    const cls = typeof cur.className === 'string' ? cur.className : '';
+                    const idStr = cur.id || '';
+                    if ((cls && adTokenRegex.test(cls)) || (idStr && adTokenRegex.test(idStr))) return true;
+                    cur = cur.parentElement;
+                }
+                return false;
             };
             const isCleanEditorialPhoto = (img) => {
                 if (!img || isAdNode(img)) return null;

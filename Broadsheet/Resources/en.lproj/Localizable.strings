@@ -93,6 +93,13 @@
 "settings.privacy_section" = "Privacy & Open Source";
 "settings.privacy_policy" = "Privacy Policy";
 "settings.open_source_license" = "Open Source License (MIT)";
+"settings.source_code" = "Source Code on GitHub";
+"settings.version" = "Version";
+"settings.reset_sidebar" = "Reset Sidebar Width";
+"reader.up_next" = "Up Next";
+"reader.offline_ready" = "Offline Ready";
+"action.copy_link" = "Copy Link";
+"action.close" = "Close";
 
 /* Typography, Paper Theme & Ad Blocker */
 "appearance.title" = "Reading Comfort";

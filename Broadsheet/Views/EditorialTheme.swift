@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 
 /// Editorial Broadsheet visual system: warm newsprint paper in Light Mode, deep ink obsidian in Dark Mode,
 /// high-contrast serif headlines paired with crisp sans-serif metadata, and cached photography.
@@ -106,11 +107,30 @@ public final class EditorialImageCache: @unchecked Sendable {
         guard let (data, response) = try? await session.data(from: url),
               let http = response as? HTTPURLResponse,
               (200...299).contains(http.statusCode),
-              let img = UIImage(data: data) else {
+              let img = Self.downsampledImage(from: data, maxPixelDimension: 1200) else {
             return nil
         }
-        memoryCache.setObject(img, forKey: url as NSURL, cost: data.count)
+        let decodedCost = img.cgImage.map { $0.bytesPerRow * $0.height } ?? data.count
+        memoryCache.setObject(img, forKey: url as NSURL, cost: decodedCost)
         return img
+    }
+
+    private static func downsampledImage(from data: Data, maxPixelDimension: Int) -> UIImage? {
+        let cfData = data as CFData
+        let sourceOptions: [CFString: Any] = [kCGImageSourceShouldCache: false]
+        guard let source = CGImageSourceCreateWithData(cfData, sourceOptions as CFDictionary) else {
+            return UIImage(data: data)
+        }
+        let downsampleOptions: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelDimension
+        ]
+        if let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, downsampleOptions as CFDictionary) {
+            return UIImage(cgImage: cgImage)
+        }
+        return UIImage(data: data)
     }
 
     public func clear() {
@@ -124,13 +144,23 @@ public struct PublisherBadge: View {
     public let name: String
     public let monogram: String
     public let timestamp: String?
+    public let primaryColor: Color
+    public let secondaryColor: Color
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    public init(name: String, monogram: String, timestamp: String? = nil) {
+    public init(
+        name: String,
+        monogram: String,
+        timestamp: String? = nil,
+        primaryColor: Color = EditorialTheme.inkPrimary,
+        secondaryColor: Color = EditorialTheme.inkSecondary
+    ) {
         self.name = name
         self.monogram = monogram
         self.timestamp = timestamp
+        self.primaryColor = primaryColor
+        self.secondaryColor = secondaryColor
     }
 
     public var body: some View {
@@ -140,14 +170,14 @@ public struct PublisherBadge: View {
                     monogramBox
                     Text(name)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(EditorialTheme.inkPrimary)
+                        .foregroundStyle(primaryColor)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let timestamp, !timestamp.isEmpty {
                     Text(timestamp)
                         .font(.caption2)
-                        .foregroundStyle(EditorialTheme.inkSecondary)
+                        .foregroundStyle(secondaryColor)
                 }
             }
         } else {
@@ -156,17 +186,17 @@ public struct PublisherBadge: View {
 
                 Text(name)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(EditorialTheme.inkPrimary)
+                    .foregroundStyle(primaryColor)
                     .lineLimit(1)
                     .layoutPriority(1)
 
                 if let timestamp, !timestamp.isEmpty {
                     Text("·")
                         .font(.caption)
-                        .foregroundStyle(EditorialTheme.inkSecondary)
+                        .foregroundStyle(secondaryColor)
                     Text(timestamp)
                         .font(.caption)
-                        .foregroundStyle(EditorialTheme.inkSecondary)
+                        .foregroundStyle(secondaryColor)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
@@ -215,15 +245,18 @@ public struct StoryThumbnailView: View {
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .task(id: url) {
-            guard let url else {
+                guard let url else {
+                    loadedImage = nil
+                    return
+                }
+                if let cached = EditorialImageCache.shared.cachedImage(for: url) {
+                    loadedImage = cached
+                    return
+                }
                 loadedImage = nil
-                return
+                let fetched = await EditorialImageCache.shared.loadImage(from: url)
+                guard !Task.isCancelled else { return }
+                loadedImage = fetched
             }
-            if let cached = EditorialImageCache.shared.cachedImage(for: url) {
-                loadedImage = cached
-                return
-            }
-            loadedImage = await EditorialImageCache.shared.loadImage(from: url)
-        }
     }
 }
